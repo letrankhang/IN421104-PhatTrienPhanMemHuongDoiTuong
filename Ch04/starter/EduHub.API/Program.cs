@@ -1,3 +1,4 @@
+using EduHub.API.Middleware;
 using EduHub.Application.Clubs;
 using EduHub.Application.Events;
 using EduHub.Application.Registrations;
@@ -9,17 +10,21 @@ using EduHub.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
+// Console Windows mặc định không phải UTF-8, log tiếng Việt sẽ bị lỗi dấu
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// TODO [Nhiệm vụ 6] Serilog: builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).Enrich.FromLogContext());
-//  và bổ sung mục "Serilog" (MinimumLevel, WriteTo Console) trong appsettings.json.
+builder.Host.UseSerilog((ctx, cfg) => cfg
+    .ReadFrom.Configuration(ctx.Configuration)
+    .Enrich.FromLogContext());
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// TODO [Nhiệm vụ 6] builder.Services.AddProblemDetails();
-//                   builder.Services.AddExceptionHandler<GlobalExceptionHandler>();  (cần using EduHub.API.Middleware)
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddDbContext<EduHubDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -47,8 +52,10 @@ if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelop
     await db.SeedAsync();
 }
 
-// TODO [Nhiệm vụ 6] app.UseSerilogRequestLogging();  rồi  app.UseExceptionHandler();  rồi  app.UseStatusCodePages();
-//  (thứ tự này để log request thấy đúng mã trạng thái sau khi lỗi được đổi thành ProblemDetails)
+// Thứ tự này để log request thấy đúng mã trạng thái sau khi lỗi được đổi thành ProblemDetails
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseSwagger();
 app.UseSwaggerUI();
